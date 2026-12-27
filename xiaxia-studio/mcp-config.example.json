@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "xiaxia-motion-library": {
+      "command": "python",
+      "args": [
+        "D:\\xiaxia-motion-library\\xiaxia-studio\\server\\mcp_server.py",
+        "--repo",
+        "D:\\xiaxia-motion-library"
+      ]
+    }
+  }
+}
