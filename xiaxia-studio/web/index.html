@@ -689,7 +689,7 @@
       </div>
     </div>
     <div class="mcp-body">
-      <p class="mcp-note">把下面的配置粘贴到 AI 客户端的 MCP 设置里，重启客户端即可。路径已自动填成本机这份工具的 <code>mcp_server.py</code> 实际路径，无需手动改。</p>
+      <p class="mcp-note">把下面的配置粘贴到 AI 客户端的 MCP 设置里，重启客户端即可。<code>mcp_server.py</code> 路径和 Python 解释器都已自动填成本机实际完整路径（Windows / macOS 通用），无需手动改。</p>
       <div class="mcp-block">
         <div class="mcp-block-head"><b>mcpServers 配置（JSON）</b><button class="btn small" id="copyMcpCfg">复制配置</button></div>
         <pre id="mcpConfigPre">正在读取配置…</pre>
@@ -702,8 +702,10 @@
       <div class="mcp-block">
         <div class="mcp-block-head"><b>接入步骤</b></div>
         <pre>1. 复制上面的 JSON。
-2. Claude Desktop：写入 %APPDATA%\Claude\claude_desktop_config.json；
-   Cursor：写入项目根目录 .cursor\mcp.json 或设置里的 MCP 面板；
+2. Claude Desktop：
+   Windows：%APPDATA%\Claude\claude_desktop_config.json；
+   macOS：~/Library/Application Support/Claude/claude_desktop_config.json；
+   Cursor：项目根目录 .cursor/mcp.json 或设置里的 MCP 面板；
    Trae / VS Code：MCP 设置里选择导入 JSON。
 3. 完全退出并重启 AI 客户端，确认出现 xiaxia-motion-library 且为已连接。
 4. 对话里直接说「用 xiaxia 组件库找一个加载动效，把源码给我」。</pre>
@@ -1440,7 +1442,7 @@
     var m = /[#&]id=([^&]+)/.exec(location.hash || location.search);
     if (m) openById(decodeURIComponent(m[1]), false);
   }).catch(function(){
-    grid.innerHTML = '<div class="empty">数据加载失败：请确认已通过 <b>python server.py</b> 启动服务，而不是直接双击 index.html。</div>';
+    grid.innerHTML = '<div class="empty">数据加载失败：请通过 start.bat（Windows）或 start.sh（macOS / Linux）启动本地服务，而不是直接双击 index.html。</div>';
   });
 })();
 </script>

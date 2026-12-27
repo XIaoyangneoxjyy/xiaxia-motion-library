@@ -93,6 +93,22 @@ def safe_join(base, rel):
     return full
 
 
+def mcp_python_command():
+    """Use the exact interpreter running the studio (works on Windows / macOS / Linux).
+
+    A bare `python` command often does not exist on macOS or in GUI apps whose
+    PATH differs from the shell, so the generated MCP config must use the full
+    interpreter path.
+    """
+    if sys.executable:
+        return os.path.abspath(sys.executable)
+    for name in ("python3", "python"):
+        found = shutil.which(name)
+        if found:
+            return found
+    return "python3"
+
+
 def component_extra(lib, cid):
     item = dict(lib.item(cid))
     item.pop("files", None)
@@ -235,10 +251,11 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:
                 tools = []
             args = [mcp_path, "--repo", LIB.repo]
+            python_cmd = mcp_python_command()
             config = {
                 "mcpServers": {
                     "xiaxia-motion-library": {
-                        "command": "python",
+                        "command": python_cmd,
                         "args": args,
                     }
                 }
@@ -246,7 +263,9 @@ class Handler(BaseHTTPRequestHandler):
             lo, hi = LIB.note_range()
             return self.send_json({
                 "name": "xiaxia-motion-library",
-                "command": "python",
+                "command": python_cmd,
+                "interpreter": python_cmd,
+                "platform": sys.platform,
                 "args": args,
                 "mcpPath": mcp_path,
                 "repo": LIB.repo,

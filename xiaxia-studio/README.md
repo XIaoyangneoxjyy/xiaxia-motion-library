@@ -83,7 +83,7 @@ python3 server/server.py --repo /path/to/xiaxia-motion-library
   - **编辑 / 应用并预览**：直接在页面里改代码（支持 `effect.js`、`settings.js`、`style.css`、`index.html` 等文本文件，≤250KB），点「应用并预览」立刻刷新左侧效果；`Ctrl/Cmd + Enter` 也可应用；「还原」恢复原始源码。修改只保存在本地服务内存，重启服务即还原
   - **下载整包**：直接下载上游仓库 `zips/` 里对应的原始 ZIP，不再重新打包
   - 顶部 `‹ 2 / 362 ›` 或键盘 `←` `→` 切换上一个/下一个；`F` 收藏；`Esc` 关闭；`/` 聚焦搜索
-- 顶部 **MCP 接入**：自动生成本机可用的 MCP 配置 JSON（带 `--repo` 上游仓库路径），一键复制，并列出 8 个 MCP 工具与示例话术
+- 顶部 **MCP 接入**：自动生成本机可用的 MCP 配置 JSON（自动填入当前 Python 解释器的完整路径、`mcp_server.py` 实际路径和 `--repo` 上游仓库路径，Windows / macOS 通用），一键复制，并列出 8 个 MCP 工具与示例话术
 - 支持 `#id=38-count-roll` 这样的地址直接打开指定组件
 
 > 缩略图：`thumbs/` 里保留了当前 362 组组件的静态预览图（约 5.6MB，纯展示缓存）。如果上游新增组件还没有缩略图，卡片会自动显示首字渐变占位，不影响预览与下载；可用 `tools/make_thumbs.py` 按需补图。
@@ -94,28 +94,46 @@ python3 server/server.py --repo /path/to/xiaxia-motion-library
 
 MCP 服务入口：`server/mcp_server.py`，走 stdio，不需要先启动网页服务。
 
-把下面路径里的 `D:\xiaxia-motion-library` 换成你电脑上**实际的上游仓库目录**，`D:\xiaxia-motion-library\xiaxia-studio` 换成 `xiaxia-studio` 的实际位置。
+### 推荐：让页面自动生成配置（Windows / macOS 通用）
 
-### 通用配置格式
+1. 启动展示窗口（Windows 双击 `start.bat`，macOS / Linux 运行 `bash start.sh`）。
+2. 点击右上角 **MCP 接入**，点「复制配置」。
+3. 粘贴到 AI 客户端的 MCP 设置里并重启客户端。
+
+生成的配置里，`command` 会自动写成**运行当前服务的 Python 解释器完整路径**（不是写死的 `python`）：
+
+- Windows：例如 `C:\Users\你\AppData\Local\Programs\Python\Python313\python.exe`
+- macOS：例如 `/opt/homebrew/bin/python3`、`/usr/local/bin/python3` 或 `/usr/bin/python3`
+- `args` 里的 `mcp_server.py` 与 `--repo` 也会填成本机绝对路径。
+
+> 这样做的原因：macOS 很多环境里没有 `python` 这个命令，且 Claude Desktop 等 GUI 应用的 PATH 往往和你终端里的不一样；写死 `python` 会启动失败，用当前解释器完整路径最稳。
+
+### 手动配置模板
+
+如果手动写配置，请把下面三个占位路径换成你电脑上的实际绝对路径：
 
 ```json
 {
   "mcpServers": {
     "xiaxia-motion-library": {
-      "command": "python",
+      "command": "/absolute/path/to/python",
       "args": [
-        "D:\\xiaxia-motion-library\\xiaxia-studio\\server\\mcp_server.py",
+        "/absolute/path/to/xiaxia-motion-library/xiaxia-studio/server/mcp_server.py",
         "--repo",
-        "D:\\xiaxia-motion-library"
+        "/absolute/path/to/xiaxia-motion-library"
       ]
     }
   }
 }
 ```
 
+查询当前 Python 解释器完整路径：
+
+- macOS / Linux：`python3 -c "import sys; print(sys.executable)"`（或 `which python3`）
+- Windows PowerShell：`python -c "import sys; print(sys.executable)"`（或 `where.exe python`；若用 `py -3`，则运行 `py -3 -c "import sys; print(sys.executable)"`）
+
 > 如果 `xiaxia-studio` 就在上游仓库根目录下，`--repo` 也可以省略，服务会自动读取上一级目录。
-> 如果 Windows 上 `python` 命令不可用，把 `"command": "python"` 改成 `"command": "py"`，并在 args 最前面加 `"-3"`。
-> 也可以直接复制仓库里的 `mcp-config.example.json` 修改。
+> 仓库里的 `mcp-config.example.json` 只是占位模板（`REPLACE_WITH_...` 需要替换），直接复制网页「MCP 接入」里生成的 JSON 更省事。
 
 ### Claude Desktop
 
@@ -124,15 +142,15 @@ MCP 服务入口：`server/mcp_server.py`，走 stdio，不需要先启动网页
 - Windows：`%APPDATA%\Claude\claude_desktop_config.json`
 - macOS：`~/Library/Application Support/Claude/claude_desktop_config.json`
 
-把上面的 `mcpServers` 合并进去，保存后**完全退出并重启** Claude Desktop。
+把自动生成或手动填好的 `mcpServers` 合并进去，保存后**完全退出并重启** Claude Desktop。
 
 ### Cursor
 
-项目根目录新建 `.cursor/mcp.json`（或 Cursor 设置 → MCP → Add new MCP server），粘贴上面的配置，重启 Cursor 后在 MCP 面板确认 `xiaxia-motion-library` 为绿点。
+项目根目录新建 `.cursor/mcp.json`（或 Cursor 设置 → MCP → Add new MCP server），粘贴配置，重启 Cursor 后在 MCP 面板确认 `xiaxia-motion-library` 为绿点。
 
 ### Trae / VS Code（支持 MCP 的客户端）
 
-在 MCP 设置里选择「导入 JSON」或手动添加 stdio 服务，命令填 `python`，参数填 `...\server\mcp_server.py --repo ...\xiaxia-motion-library`。
+在 MCP 设置里选择「导入 JSON」直接粘贴自动生成的配置；手动添加 stdio 服务时，命令填当前 Python 解释器的完整路径，参数填 `.../server/mcp_server.py --repo .../xiaxia-motion-library`。
 
 ### MCP 提供的 8 个工具
 
@@ -203,7 +221,8 @@ xiaxia-studio/
 换端口启动：`python server/server.py --port 8766`，然后访问 `http://127.0.0.1:8766/`。
 
 **MCP 连上后没有工具？**
-确认 `mcp_server.py` 的实际路径正确、`--repo` 指向含 `catalog.json` 与 `zips/` 的上游仓库、本机 `python` 可执行；在终端先手动运行一次 `python server/mcp_server.py --repo <仓库路径>`，不报错即可。然后重启 AI 客户端。
+确认配置里的 `command` 是当前 Python 解释器的**完整路径**、`mcp_server.py` 实际路径正确、`--repo` 指向含 `catalog.json` 与 `zips/` 的上游仓库；在终端先手动运行一次（Windows 把 `python3` 换成 `python` 或 `python.exe` 的完整路径）：
+`python3 server/mcp_server.py --repo <仓库路径>`，不报错即可。然后重启 AI 客户端。
 
 **想给新组件补缩略图？**
 需要安装 Playwright 和 Chromium（`pip install playwright && playwright install chromium`）。先启动网页服务，再运行 `python tools/make_thumbs.py`（默认读取 `--repo` 同级的仓库，或用 `XIAXIA_REPO` 指定）。
