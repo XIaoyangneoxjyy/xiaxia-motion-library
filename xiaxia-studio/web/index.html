@@ -542,9 +542,9 @@
     </div>
   </div>
   <div class="head-stats">
-    <span class="stat"><b id="statCount">362</b> 组组件</span>
-    <span class="stat"><b>38</b> 期主题</span>
-    <span class="stat"><b id="statInteractive">87</b> 组可交互</span>
+    <span class="stat"><b id="statCount">—</b> 组组件</span>
+    <span class="stat"><b id="statThemes">—</b> 期主题</span>
+    <span class="stat"><b id="statInteractive">—</b> 组可交互</span>
   </div>
 </header>
 
@@ -1255,7 +1255,10 @@
     mcpOverlay.classList.add("show");
     mcpOverlay.setAttribute("aria-hidden", "false");
     document.body.style.overflow = "hidden";
-    if (mcpInfo) return;
+    mcpInfo = null;
+    document.getElementById("mcpConfigPre").textContent = "正在读取配置…";
+    document.getElementById("mcpExamples").textContent = "";
+    document.getElementById("mcpTools").textContent = "";
     fetch("/api/mcp-info").then(function(r){ return r.json(); }).then(function(j){
       mcpInfo = j;
       document.getElementById("mcpConfigPre").textContent = j.configText || "";
@@ -1436,6 +1439,7 @@
     state.items = data.items;
     state.themes = data.themes;
     document.getElementById("statCount").textContent = data.count;
+    document.getElementById("statThemes").textContent = data.themes.length;
     var inter = data.items.filter(function(x){ return x.interaction; }).length;
     document.getElementById("statInteractive").textContent = inter;
     buildSide(); syncSide(); buildHero(data.items); render();

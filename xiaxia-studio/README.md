@@ -1,6 +1,6 @@
 # 夏夏动效库 · 本地工作台 + MCP
 
-把 [xiaxia-motion/xiaxia-motion-library](https://github.com/xiaxia-motion/xiaxia-motion-library)（MIT 协议，当前 362 组 UI 动效、38 期）做成了一个**本地展示窗口**和一个 **MCP 服务**：
+把 [xiaxia-motion/xiaxia-motion-library](https://github.com/xiaxia-motion/xiaxia-motion-library)（MIT 协议，组件和期数跟随仓库目录更新）做成了一个**本地展示窗口**和一个 **MCP 服务**：
 
 - **不复制组件**：`catalog.json`、`source/`、`zips/`、`notes/` 全部直接读取上游仓库，组件预览和源码按需从 `zips/<id>.zip` 内存解包，不落地解压文件。
 - **自动同步**：上游以后更新第 39 期、只要新增 `catalog.json` 条目、`notes/note-39.md` 和 `zips/39-xxx.zip`，本工具就会自动识别新期数、主题名、组件、提示词和文件清单（服务检测到 `catalog.json` 变化会热重载，网页刷新即可，不改代码；MCP 进程也会自动重载）。
@@ -82,11 +82,11 @@ python3 server/server.py --repo /path/to/xiaxia-motion-library
   - 右侧可切换包内其他源码文件，单独复制；**复制全部核心**会把 effect.js、index.html 等核心文件按文件名拼接复制
   - **编辑 / 应用并预览**：直接在页面里改代码（支持 `effect.js`、`settings.js`、`style.css`、`index.html` 等文本文件，≤250KB），点「应用并预览」立刻刷新左侧效果；`Ctrl/Cmd + Enter` 也可应用；「还原」恢复原始源码。修改只保存在本地服务内存，重启服务即还原
   - **下载整包**：直接下载上游仓库 `zips/` 里对应的原始 ZIP，不再重新打包
-  - 顶部 `‹ 2 / 362 ›` 或键盘 `←` `→` 切换上一个/下一个；`F` 收藏；`Esc` 关闭；`/` 聚焦搜索
+  - 顶部的左右箭头或键盘 `←` `→` 切换上一个/下一个；`F` 收藏；`Esc` 关闭；`/` 聚焦搜索
 - 顶部 **MCP 接入**：自动生成本机可用的 MCP 配置 JSON（自动填入当前 Python 解释器的完整路径、`mcp_server.py` 实际路径和 `--repo` 上游仓库路径，Windows / macOS 通用），一键复制，并列出 8 个 MCP 工具与示例话术
 - 支持 `#id=38-count-roll` 这样的地址直接打开指定组件
 
-> 缩略图：`thumbs/` 里保留了当前 362 组组件的静态预览图（约 5.6MB，纯展示缓存）。如果上游新增组件还没有缩略图，卡片会自动显示首字渐变占位，不影响预览与下载；可用 `tools/make_thumbs.py` 按需补图。
+> 缩略图：`thumbs/` 里保存组件的静态预览图。如果上游新增组件还没有缩略图，卡片会自动显示首字渐变占位，不影响预览与下载；可用 `tools/make_thumbs.py` 按需补图。
 
 ---
 
@@ -104,7 +104,9 @@ MCP 服务入口：`server/mcp_server.py`，走 stdio，不需要先启动网页
 
 - Windows：例如 `C:\Users\你\AppData\Local\Programs\Python\Python313\python.exe`
 - macOS：例如 `/opt/homebrew/bin/python3`、`/usr/local/bin/python3` 或 `/usr/bin/python3`
-- `args` 里的 `mcp_server.py` 与 `--repo` 也会填成本机绝对路径。
+- 配置中的 mcp_server.py 和 --repo 会填入本机绝对路径，嵌入预览使用当前服务的地址和端口。
+- 更换展示窗口的端口后，请重新复制配置并重启 MCP 客户端。手动配置时可在 args 末尾追加 "--web-port", "8766"（将 8766 换成实际端口，默认 8765）。
+- 使用 iframe 预览时请保持展示窗口服务运行。仅搜索和读取本地源码时无需启动网页服务。
 
 > 这样做的原因：macOS 很多环境里没有 `python` 这个命令，且 Claude Desktop 等 GUI 应用的 PATH 往往和你终端里的不一样；写死 `python` 会启动失败，用当前解释器完整路径最稳。
 

@@ -9,6 +9,8 @@
 （catalog.json / notes / zips / source），不复制组件文件。
 """
 import argparse
+import html
+import ipaddress
 import json
 import os
 import sys
@@ -22,6 +24,7 @@ CORE_TEXT_EXT = TEXT_EXT | {".txt", ".md"}
 
 _LIB = None
 _LIB_MTIME = None
+WEB_ORIGIN = "http://127.0.0.1:8765"
 
 # 中文/英文需求词 → 期数（用于搜索扩展；新期数也可按主题名/关键词直接搜索）
 SYNONYMS = {
@@ -292,11 +295,13 @@ def tool_embed(args):
     x = lib.item(cid)
     if not x:
         return {"error": "未找到组件：%s" % cid}
-    height = args.get("height") or 640
+    height = args.get("height", 640)
+    if type(height) is not int or height < 1:
+        return {"error": "嵌入高度必须是正整数"}
     interactive = bool(args.get("interactive"))
     entry = "interactive/index.html" if interactive and x.get("hasInteractive") else "index.html"
-    url = "http://127.0.0.1:8765/components/%s/%s" % (cid, entry)
-    code = '<iframe src="%s" title="%s" loading="lazy" style="width:100%%;height:%spx;border:0"></iframe>' % (url, x["name"], height)
+    url = "%s/components/%s/%s" % (WEB_ORIGIN, cid, entry)
+    code = '<iframe src="%s" title="%s" loading="lazy" style="width:100%%;height:%spx;border:0"></iframe>' % (html.escape(url), html.escape(x["name"]), height)
     return {"id": cid, "name": x["name"], "url": url, "height": height, "embedCode": code}
 
 
@@ -308,7 +313,7 @@ TOOLS = [
             "type": "object",
             "properties": {
                 "query": {"type": "string", "description": "中文/英文关键词，空格分隔多个词"},
-                "note": {"type": "integer", "description": "期数，如 1-38（以 list_themes 返回的期数为准）"},
+                "note": {"type": "integer", "description": "期数（以 list_themes 返回的期数为准）"},
                 "interactive_only": {"type": "boolean", "description": "只返回可交互组件"},
                 "limit": {"type": "integer", "description": "返回条数，默认 10，最大 40"},
             },
@@ -372,12 +377,12 @@ TOOLS = [
     },
     {
         "name": "get_embed_code",
-        "description": "生成组件的 iframe 嵌入代码，可直接贴到网页里预览或演示。",
+        "description": "生成本地预览的 iframe 嵌入代码，使用时需保持本地展示窗口服务运行。",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "id": {"type": "string", "description": "组件 id"},
-                "height": {"type": "integer", "description": "iframe 高度，默认 640"},
+                "height": {"type": "integer", "minimum": 1, "description": "iframe 高度，默认 640"},
                 "interactive": {"type": "boolean", "description": "是否使用互动版入口（若存在）"},
             },
             "required": ["id"],
@@ -490,9 +495,15 @@ def handle(req):
 
 
 def main():
+    global WEB_ORIGIN
     ap = argparse.ArgumentParser(description="夏夏动效组件库 MCP 服务（stdio）")
     ap.add_argument("--repo", default=None, help="xiaxia-motion-library 仓库根目录（含 catalog.json 与 zips/）")
+    ap.add_argument("--web-host", type=ipaddress.IPv4Address, default="127.0.0.1", help="本地展示窗口的 IPv4 地址")
+    ap.add_argument("--web-port", type=int, default=8765, help="本地展示窗口端口")
     args = ap.parse_args()
+    if not 1 <= args.web_port <= 65535:
+        ap.error("--web-port 必须介于 1 和 65535 之间")
+    WEB_ORIGIN = "http://%s:%d" % (args.web_host, args.web_port)
     try:
         get_lib(args.repo)
     except Exception as e:  # noqa: BLE001

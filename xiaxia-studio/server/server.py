@@ -245,12 +245,16 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/mcp-info":
             mcp_path = os.path.join(ROOT, "server", "mcp_server.py")
             try:
-                sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
                 import mcp_server  # noqa: E402
                 tools = [{"name": t["name"], "description": t["description"]} for t in mcp_server.TOOLS]
             except Exception:
                 tools = []
-            args = [mcp_path, "--repo", LIB.repo]
+            # 从真实监听地址生成配置，换端口后嵌入预览也指向同一台服务。
+            lib = LIB
+            host, port = self.server.server_address[:2]
+            if host == "0.0.0.0":
+                host = "127.0.0.1"
+            args = [mcp_path, "--repo", lib.repo, "--web-host", host, "--web-port", str(port)]
             python_cmd = mcp_python_command()
             config = {
                 "mcpServers": {
@@ -260,7 +264,13 @@ class Handler(BaseHTTPRequestHandler):
                     }
                 }
             }
-            lo, hi = LIB.note_range()
+            # 期数、名称、标识和主文件取自同一个组件，更新目录后不会串期。
+            latest = max(lib.catalog, key=lambda row: int(row["note"]), default=None)
+            example = "列出组件库的全部主题，再帮我挑一个组件。"
+            if latest:
+                item = lib.item(latest["id"])
+                example = "找到第 %s 期的「%s」，给我 %s 的 %s 源码和提示词。" % (
+                    item["note"], item["name"], item["id"], item.get("mainFile") or "index.html")
             return self.send_json({
                 "name": "xiaxia-motion-library",
                 "command": python_cmd,
@@ -268,13 +278,13 @@ class Handler(BaseHTTPRequestHandler):
                 "platform": sys.platform,
                 "args": args,
                 "mcpPath": mcp_path,
-                "repo": LIB.repo,
+                "repo": lib.repo,
                 "config": config,
                 "configText": json.dumps(config, ensure_ascii=False, indent=2),
                 "tools": tools,
                 "examples": [
                     "用 xiaxia 组件库找一个「按钮」动效，把源码发我，改成青绿色圆角。",
-                    "搜索第 %d 期的计数组件，给我 38-count-roll 的 effect.js 源码和提示词。" % hi,
+                    example,
                     "从组件库找 3 个可交互的加载动效，对比后选一个给我。",
                 ],
             })
@@ -424,7 +434,7 @@ def main():
         sys.exit(2)
 
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
-    url = "http://%s:%d/" % (args.host, args.port)
+    url = "http://%s:%d/" % (args.host, httpd.server_port)
     print("夏夏动效组件库已启动：%s" % url)
     print("上游仓库：%s（%d 组 · %d 期，直接读取 catalog.json / notes / zips，不复制组件）" % (
         LIB.repo, len(LIB.catalog), len(LIB.themes())))
